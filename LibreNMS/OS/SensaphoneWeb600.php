@@ -4,6 +4,8 @@ namespace LibreNMS\OS;
 
 use App\Models\Sensor;
 use Illuminate\Support\Collection;
+use LibreNMS\Discovery\DiscoversSensors;
+use LibreNMS\Enum\SensorType;
 use LibreNMS\OS;
 use LibreNMS\Util\UserFuncHelper;
 use SnmpQuery;
@@ -13,6 +15,7 @@ class SensaphoneWeb600 extends OS
     private const string INPUT_TABLE = '.1.3.6.1.4.1.8338.1.1.4.1.1.1';
 
     /** @return Collection<int, Sensor> */
+    #[DiscoversSensors('web600-inputs', SensorType::State, SensorType::Temperature)]
     protected function discoverOsSensors(): Collection
     {
         $sensors = new Collection;
@@ -21,14 +24,14 @@ class SensaphoneWeb600 extends OS
         // The device puts the input row before the field. Rows 1 and 2 are internal power and battery.
         foreach (range(3, 8) as $row) {
             $input = self::INPUT_TABLE . ".$row";
-            if ((string) $query->get("$input.21")->value() !== '2') {
+            if ((string) $query->get("$input.21")->throwIfConnectionError()->value() !== '2') {
                 continue;
             }
 
             $zone = $row - 2;
             $name = trim((string) $query->get("$input.15")->value()) ?: "Zone $zone";
-            $type = (int) $query->get("$input.18")->value();
-            $status = $query->get("$input.50")->value();
+            $type = (int) $query->get("$input.18")->throwIfConnectionError()->value();
+            $status = $query->get("$input.50")->throwIfConnectionError()->value();
             $common = [
                 'poller_type' => 'snmp',
                 'sensor_index' => $zone,
@@ -56,7 +59,7 @@ class SensaphoneWeb600 extends OS
                 continue;
             }
 
-            $reading = $query->get("$input.48")->value();
+            $reading = $query->get("$input.48")->throwIfConnectionError()->value();
             if (is_numeric($reading)) {
                 $fahrenheit = in_array($type, [3, 5], true);
                 $sensors->push(new Sensor($common + [

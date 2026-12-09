@@ -37,7 +37,7 @@ install.bat "\\monitoring-server\librenms"
 
 Use a share account that can write to the LibreNMS tree. Confirm on the LibreNMS host that its service account can read the copied files. Run device discovery and polling on that host.
 
-Both installers skip identical files and stop if a destination file differs. Review any conflicting file before replacing it.
+Both installers skip identical files. The Linux installer also upgrades the unmodified PHP file from the previous package. For an existing deployment, update your checkout, rerun the Linux installer on the LibreNMS host, and rediscover the WEB600. This restores zone and temperature discovery on LibreNMS builds using the new sensor discovery API. Check any custom temperature limits if LibreNMS had to recreate the sensors. If the Windows installer reports a conflicting file during an upgrade, run the Linux installer on the LibreNMS host.
 
 ## Add or rediscover the WEB600
 

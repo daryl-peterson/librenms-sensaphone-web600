@@ -17,12 +17,20 @@ fi
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 librenms_dir=${1:-/opt/librenms}
 php_file=LibreNMS/OS/SensaphoneWeb600.php
+previous_php_sha256=e3399824c4389d5537c9fdff361e7bf423c93fec7b8b69c83a03bdc003b86ee5
 files=(
     resources/definitions/os_detection/sensaphone-web600.yaml
     "$php_file"
     html/images/os/sensaphone-web600.svg
 )
 reference_names=(generic.yaml Generic.php generic.svg)
+
+is_previous_web600_php() {
+    local file_digest
+    [[ $1 == "$php_file" && -f $2 && ! -L $2 ]] || return 1
+    file_digest=$(sha256sum < "$2") || return 1
+    [[ ${file_digest%% *} == "$previous_php_sha256" ]]
+}
 
 if [[ ! -f $librenms_dir/lnms ]]; then
     printf 'LibreNMS was not found in %s\n' "$librenms_dir" >&2
@@ -43,7 +51,8 @@ for index in "${!files[@]}"; do
         exit 1
     fi
     if [[ -L $destination || -e $destination ]]; then
-        if [[ -L $destination || ! -f $destination ]] || ! cmp -s -- "$source" "$destination"; then
+        if [[ -L $destination || ! -f $destination ]] ||
+            { ! cmp -s -- "$source" "$destination" && ! is_previous_web600_php "$file" "$destination"; }; then
             printf 'Existing file differs or is not a regular file. Review %s before installing.\n' "$destination" >&2
             exit 1
         fi
@@ -70,7 +79,9 @@ for index in "${!files[@]}"; do
         chown --reference="$reference" -- "$temporary_file"
     fi
     # Link the completed file into place without overwriting a file created concurrently.
-    if ! ln -T -- "$temporary_file" "$destination"; then
+    if is_previous_web600_php "$file" "$destination"; then
+        mv -T -- "$temporary_file" "$destination"
+    elif ! ln -T -- "$temporary_file" "$destination"; then
         printf 'Could not install %s. Check the destination and run the installer again.\n' "$destination" >&2
         exit 1
     fi

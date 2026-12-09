@@ -60,7 +60,7 @@ cd librenms-sensaphone-web600
 <pre class="bat"><code>install.bat &quot;Z:\LibreNMS&quot;
 install.bat &quot;\\monitoring-server\librenms&quot;</code></pre>
 <p>Use a share account that can write to the LibreNMS tree. Confirm on the LibreNMS host that its service account can read the copied files. Run device discovery and polling on that host.</p>
-<p>Both installers skip identical files and stop if a destination file differs. Review any conflicting file before replacing it.</p>
+<p>Both installers skip identical files. The Linux installer also upgrades the unmodified PHP file from the previous package. For an existing deployment, update your checkout, rerun the Linux installer on the LibreNMS host, and rediscover the WEB600. This restores zone and temperature discovery on LibreNMS builds using the new sensor discovery API. Check any custom temperature limits if LibreNMS had to recreate the sensors. If the Windows installer reports a conflicting file during an upgrade, run the Linux installer on the LibreNMS host.</p>
 <h2 id="add-or-rediscover-the-web600">Add or rediscover the WEB600</h2>
 <p>For a new device, open <strong>Devices → Add Device</strong> in LibreNMS and enter the WEB600 hostname or IP address and its SNMP settings. For command-line options, see the <a href="https://docs.librenms.org/Support/Adding-a-Device/">LibreNMS guide to adding a device</a>.</p>
 <p>From the LibreNMS directory, run these commands as the LibreNMS service account. Replace <code>web600.example.local</code> with the hostname or IP address used when adding the device.</p>
